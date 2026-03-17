@@ -22,6 +22,7 @@ Lua plugin for dissecting Ethereum Node Discovery Protocol v4 (`discv4`) UDP pac
   - fallback raw IP bytes for unexpected lengths
 - ENR decoding in `ENRResponse`:
   - `ENR Signature`, `ENR Sequence`
+  - full text form `discv4.enr.text` (`enr:...`)
   - key/value pairs under `ENR Key/Value Pairs`
   - known keys decoded (`id`, `secp256k1`, `ip`, `ip6`, `udp`, `udp6`, `tcp`, `tcp6`)
   - `eth` entry decoding including:

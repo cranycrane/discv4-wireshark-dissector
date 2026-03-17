@@ -29,6 +29,7 @@ local f_ping_hash = ProtoField.bytes("discv4.pong.ping_hash", "Ping Hash")
 local f_target = ProtoField.bytes("discv4.findnode.target", "Target Node ID")
 local f_request_hash = ProtoField.bytes("discv4.enr.request_hash", "ENR Request Hash")
 local f_enr_raw = ProtoField.bytes("discv4.enr.raw", "ENR (raw)")
+local f_enr_text = ProtoField.string("discv4.enr.text", "ENR Text")
 local f_enr_signature = ProtoField.bytes("discv4.enr.signature", "ENR Signature")
 local f_enr_kv_key = ProtoField.string("discv4.enr.kv.key", "ENR Key")
 local f_enr_kv_value = ProtoField.bytes("discv4.enr.kv.value", "ENR Value")
@@ -48,7 +49,7 @@ discv4.fields = {
     f_hash, f_signature, f_type, f_payload, f_trailing,
     f_rlp_kind, f_rlp_total_len, f_rlp_payload_len,
     f_version, f_expiration, f_enr_seq, f_ping_hash, f_target,
-    f_request_hash, f_enr_raw, f_enr_signature, f_enr_kv_key, f_enr_kv_value,
+    f_request_hash, f_enr_raw, f_enr_text, f_enr_signature, f_enr_kv_key, f_enr_kv_value,
     f_enr_id, f_enr_secp256k1, f_enr_eth_fork_hash, f_enr_eth_fork_next,
     f_neighbors_count, f_node_id,
     f_endpoint_ip_raw, f_endpoint_ipv4, f_endpoint_ipv6, f_endpoint_udp, f_endpoint_tcp,
@@ -94,6 +95,45 @@ local function item_as_string(tvb, item)
         return nil
     end
     return tvb(item.payload_offset, item.payload_len):string()
+end
+
+local B64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+local function b64url_encode_tvb(tvb, offset, len)
+    if len <= 0 then
+        return ""
+    end
+    local out = {}
+    local i = 0
+    while i < len do
+        local b1 = tvb(offset + i, 1):uint()
+        local b2 = 0
+        local b3 = 0
+        local have2 = (i + 1) < len
+        local have3 = (i + 2) < len
+        if have2 then
+            b2 = tvb(offset + i + 1, 1):uint()
+        end
+        if have3 then
+            b3 = tvb(offset + i + 2, 1):uint()
+        end
+
+        local c1 = math.floor(b1 / 4)
+        local c2 = (b1 % 4) * 16 + math.floor(b2 / 16)
+        local c3 = (b2 % 16) * 4 + math.floor(b3 / 64)
+        local c4 = b3 % 64
+
+        table.insert(out, B64URL_ALPHABET:sub(c1 + 1, c1 + 1))
+        table.insert(out, B64URL_ALPHABET:sub(c2 + 1, c2 + 1))
+        if have2 then
+            table.insert(out, B64URL_ALPHABET:sub(c3 + 1, c3 + 1))
+        end
+        if have3 then
+            table.insert(out, B64URL_ALPHABET:sub(c4 + 1, c4 + 1))
+        end
+        i = i + 3
+    end
+    return table.concat(out)
 end
 
 local function decode_rlp_item(tvb, offset, limit)
@@ -408,6 +448,7 @@ end
 local function dissect_enr_record(tree, tvb, enr_item)
     local enr_tree = add_rlp_summary(tree, tvb, enr_item, "ENR Record")
     enr_tree:add(f_enr_raw, tvb(enr_item.offset, enr_item.total_len))
+    enr_tree:add(f_enr_text, "enr:" .. b64url_encode_tvb(tvb, enr_item.offset, enr_item.total_len))
     if enr_item.kind ~= "list" then
         add_malformed(enr_tree, "ENR must be an RLP list")
         return
@@ -494,6 +535,7 @@ local function dissect_enrresponse(tree, tvb, items)
         dissect_enr_record(tree, tvb, items[2])
     elseif items[2].kind == "bytes" then
         tree:add(f_enr_raw, tvb(items[2].payload_offset, items[2].payload_len))
+        tree:add(f_enr_text, "enr:" .. b64url_encode_tvb(tvb, items[2].payload_offset, items[2].payload_len))
     else
         add_malformed(tree, "enr payload has invalid type")
     end
