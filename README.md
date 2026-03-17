@@ -2,7 +2,7 @@
 
 Lua plugin for dissecting Ethereum Node Discovery Protocol v4 (`discv4`) UDP packets.
 
-## Features (v1)
+## Features
 
 - Packet envelope parsing: `hash`, `signature`, `packet-type`, `RLP payload`
 - Packet types:
@@ -12,6 +12,17 @@ Lua plugin for dissecting Ethereum Node Discovery Protocol v4 (`discv4`) UDP pac
   - `0x04` Neighbors
   - `0x05` ENRRequest
   - `0x06` ENRResponse
+- Endpoint decoding:
+  - IPv4/IPv6 rendering for endpoint addresses
+  - UDP/TCP ports as numeric fields
+  - fallback raw IP bytes for unexpected lengths
+- ENR decoding in `ENRResponse`:
+  - `ENR Signature`, `ENR Sequence`
+  - key/value pairs under `ENR Key/Value Pairs`
+  - known keys decoded (`id`, `secp256k1`, `ip`, `ip6`, `udp`, `udp6`, `tcp`, `tcp6`)
+  - `eth` entry decoding including:
+    - `discv4.enr.eth.fork_hash`
+    - `discv4.enr.eth.fork_next`
 - EIP-8 friendly parsing: extra RLP list elements are tolerated
 - Malformed RLP/structures are flagged in packet details
 
@@ -39,9 +50,13 @@ Useful display filters:
 - `discv4.type == 0x01`
 - `discv4.findnode.target`
 - `discv4.neighbors.count`
+- `discv4.endpoint.ipv4`
+- `discv4.endpoint.ipv6`
+- `discv4.enr.id`
+- `discv4.enr.eth.fork_hash`
 
 ## Notes / limits
 
-- This v1 plugin does not perform cryptographic signature verification.
+- This plugin does not perform cryptographic signature verification.
 - `expiration` is decoded as raw UNIX timestamp (integer).
-- ENR records in `ENRResponse` are shown as RLP structure/raw blob.
+- Unknown ENR keys are still shown as generic key/value data.
