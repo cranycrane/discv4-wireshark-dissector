@@ -2,6 +2,10 @@
 
 Lua plugin for dissecting Ethereum Node Discovery Protocol v4 (`discv4`) UDP packets.
 
+## Screenshot
+
+![Wireshark Discovery v4 dissector screenshot](docs/screenshot.png)
+
 ## Features
 
 - Packet envelope parsing: `hash`, `signature`, `packet-type`, `RLP payload`
